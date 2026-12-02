@@ -718,8 +718,8 @@ DEVICES = [
             ),
             'force_green_state': PatchStage(
                 'force_green_state',
-                pattern='3f 23 03 d5 c8 05 00 90 00 91 09 b9',
-                replacement='3f 23 03 d5 c8 05 00 90 1f 91 09 b9',
+                pattern='3f 23 03 d5 c8 05 00 90 00 b1 09 b9',
+                replacement='3f 23 03 d5 c8 05 00 90 1f b1 09 b9',
                 match_mode=MatchMode.ALL,
                 description='Force boot state to always be set to green',
             ),
@@ -739,8 +739,8 @@ DEVICES = [
             ),
             'bypass_cmd_flash_control': PatchStage(
                 'bypass_cmd_flash_control',
-                pattern='f9 c7 01 94 80 00 00 34',
-                replacement='f9 c7 01 94 04 00 00 14',
+                pattern='94 c8 01 94 80 00 00 34',
+                replacement='94 c7 01 94 04 00 00 14',
                 match_mode=MatchMode.ALL,
                 description='Allow fastboot flashing regardless of lock state',
             ),
@@ -757,6 +757,58 @@ DEVICES = [
                 replacement='28 17 40 b9 1f 20 03 d5',
                 match_mode=MatchMode.ALL,
                 description='Skip security error branch - always execute commands',
+            ),
+            'bypass_imgkey_region_check': PatchStage(
+                'bypass_imgkey_region_check',
+                pattern='e0 03 17 aa 49 58 00 94 c0 03 00 34',
+                replacement='e0 03 17 aa 49 58 00 94 1e 00 00 14',
+                match_mode=MatchMode.ALL,
+                description='Skip region check - Allow cross-CN / CN firmware to boot',
+            ),
+            'bypass_sku_check': PatchStage(
+                'bypass_sku_check',
+                pattern='e0 23 00 91 e1 03 13 aa 6e df ff 97 60 fc ff 34',
+                replacement='e0 23 00 91 e1 03 13 aa 6e df ff 97 e3 ff ff 17',
+                match_mode=MatchMode.ALL,
+                description='Skip sku check - Allow cross-CN / CN firmware to boot',
+            ),
+        },
+        cert_bypass=CertBypass.OVERRIDE,
+    ),
+    Device(
+        'dash-eng',
+        'Redmi Turbo 5 Max / POCO X8 Pro Max - ENG',
+        {
+            # This is the MT6991 engineering/userdebug build. Its fastboot
+            # dispatcher has no lock/security gate and no
+            # "Flashing is not allowed in Lock state" check, the secure-id vs
+            # normal-id SKU check is absent, and the AVB imgkey region check is
+            # already bypassed on userdebug ("[AVB] bypass check region img key
+            # in userdebug build"). Only the patches that really exist in this
+            # build are defined here; the retail-only bypass stages are not.
+            'avb_allow_verification_error': PatchStage(
+                'avb_allow_verification_error',
+                pattern='e1 07 9f 1a f6 17 9f 1a 15 05 88 1a',
+                replacement='e1 07 9f 1a 36 00 80 52 15 05 88 1a',
+                match_mode=MatchMode.ALL,
+                description='Force AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR',
+            ),
+            'force_green_state': PatchStage(
+                'force_green_state',
+                pattern='3f 23 03 d5 88 05 00 90 00 69 09 b9',
+                replacement='3f 23 03 d5 88 05 00 90 1f 69 09 b9',
+                match_mode=MatchMode.ALL,
+                description='Force boot state to always be set to green',
+            ),
+            'spoof_lock_state': PatchStage(
+                'spoof_lock_state',
+                # lk@0x885fc: custom_get_lock_state() (same log string as the
+                # retail build). Include the build-specific call so the pattern
+                # matches exactly one function instead of all 16 prologues.
+                pattern='3f 23 03 d5 fd 7b be a9 f4 4f 01 a9 fd 03 00 91 f3 03 00 aa 82 01 00 94',
+                replacement='88 00 80 52 08 00 00 b9 00 00 80 52 c0 03 5f d6 1f 20 03 d5 1f 20 03 d5',
+                match_mode=MatchMode.ALL,
+                description='Force lock state to always be LKS_LOCK',
             ),
         },
         cert_bypass=CertBypass.OVERRIDE,
